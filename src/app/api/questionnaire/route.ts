@@ -5,21 +5,6 @@ import { validateQuestionnaireForm } from "@/lib/validateQuestionnaireForm";
 
 export const runtime = "nodejs";
 
-const EMAIL_TO = process.env.EMAIL_TO;
-const EMAIL_FROM = process.env.EMAIL_FROM;
-const EMAIL_PASS = process.env.EMAIL_PASS;
-
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false,
-  requireTLS: true,
-  auth: {
-    user: EMAIL_FROM,
-    pass: EMAIL_PASS,
-  },
-});
-
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { data?: unknown };
@@ -35,8 +20,18 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!EMAIL_TO || !EMAIL_FROM || !EMAIL_PASS) {
-      console.error("Questionnaire email configuration is incomplete.");
+    const emailTo = process.env.EMAIL_TO;
+    const emailFrom = process.env.EMAIL_FROM;
+    const emailPass = process.env.EMAIL_PASS;
+
+    if (!emailTo || !emailFrom || !emailPass) {
+      console.error("Questionnaire email configuration is incomplete.", {
+        missing: [
+          !emailTo && "EMAIL_TO",
+          !emailFrom && "EMAIL_FROM",
+          !emailPass && "EMAIL_PASS",
+        ].filter(Boolean),
+      });
       return NextResponse.json(
         { result: "The questionnaire could not be sent right now." },
         { status: 500 },
@@ -44,11 +39,18 @@ export async function POST(req: Request) {
     }
 
     const html = buildQuestionnaireMessage(checked.sanitized);
+    const transporter = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth: { user: emailFrom, pass: emailPass },
+    });
 
     await transporter.verify();
     await transporter.sendMail({
-      from: EMAIL_FROM,
-      to: EMAIL_TO,
+      from: emailFrom,
+      to: emailTo,
       subject: "New Wellness Questionnaire from Beingbody.net",
       html,
       replyTo: checked.sanitized.email || undefined,

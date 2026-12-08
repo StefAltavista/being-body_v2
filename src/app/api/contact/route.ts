@@ -6,34 +6,27 @@ import { bookingRequestDataType } from "@/types/forms";
 
 export const runtime = "nodejs";
 
-const EMAIL_TO = process.env.EMAIL_TO;
-const EMAIL_FROM = process.env.EMAIL_FROM;
-const EMAIL_PASS = process.env.EMAIL_PASS;
-
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false,
-  requireTLS: true,
-  auth: {
-    user: EMAIL_FROM,
-    pass: EMAIL_PASS,
-  },
-});
-
 async function sendMessage(
   subject: string,
   message: string,
+  email: { to: string; from: string; pass: string },
   replyTo?: string,
 ) {
   const options = {
-    from: EMAIL_FROM,
-    to: EMAIL_TO,
+    from: email.from,
+    to: email.to,
     subject,
     html: message,
     replyTo: replyTo || undefined,
   };
   try {
+    const transporter = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth: { user: email.from, pass: email.pass },
+    });
     await transporter.verify();
     await transporter.sendMail(options);
     return {
@@ -102,8 +95,18 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!EMAIL_TO || !EMAIL_FROM || !EMAIL_PASS) {
-      console.error("Contact email configuration is incomplete.");
+    const emailTo = process.env.EMAIL_TO;
+    const emailFrom = process.env.EMAIL_FROM;
+    const emailPass = process.env.EMAIL_PASS;
+
+    if (!emailTo || !emailFrom || !emailPass) {
+      console.error("Contact email configuration is incomplete.", {
+        missing: [
+          !emailTo && "EMAIL_TO",
+          !emailFrom && "EMAIL_FROM",
+          !emailPass && "EMAIL_PASS",
+        ].filter(Boolean),
+      });
       return NextResponse.json(
         { result: "The message could not be sent right now." },
         { status: 500 },
@@ -114,6 +117,7 @@ export async function POST(req: Request) {
     const result = await sendMessage(
       subject,
       message,
+      { to: emailTo, from: emailFrom, pass: emailPass },
       checked.sanitized.email,
     );
 
