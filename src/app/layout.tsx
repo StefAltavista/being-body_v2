@@ -15,6 +15,12 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
   weight: "100 900",
 });
+const patrickHand = localFont({
+  src: "./fonts/PatrickHandSC-Regular.ttf",
+  variable: "--font-patrick-hand",
+  weight: "400",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://beingbody.net"),
@@ -50,7 +56,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} `}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${patrickHand.variable}`}>
         <div className="flex flex-col overflow-hidden w-[100vw]">
           <Header />
 
